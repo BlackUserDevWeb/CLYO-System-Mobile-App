@@ -1,0 +1,6 @@
+{
+  "name": "Clyosystem Mobile",
+  "description": "Application Android professionnelle de prise de commande et de gestion de service pour restaurant, entièrement autonome et hors connexion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
