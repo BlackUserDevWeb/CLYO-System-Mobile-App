@@ -103,19 +103,35 @@ jobs:
           fi
 
       - name: Préparation du keystore debug
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ ! -f "debug.keystore" ]; then
-            if [ -f "debug.keystore.base64" ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
-            else
-              echo "Erreur : debug.keystore et debug.keystore.base64 sont absents." >&2
-              exit 1
-            fi
+          if [ -f "debug.keystore" ]; then
+            echo "Keystore debug existant détecté : debug.keystore"
+          elif [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            echo "Décodage du keystore debug depuis le secret GitHub DEBUG_KEYSTORE_BASE64..."
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > debug.keystore
+          elif [ -f "debug.keystore.base64" ]; then
+            echo "Décodage du keystore debug depuis debug.keystore.base64..."
+            base64 -d debug.keystore.base64 > debug.keystore
+          else
+            echo "Aucun secret/fichier keystore debug fourni : génération automatique d'un debug.keystore temporaire..."
+            keytool -genkeypair \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
-          if [ ! -s "debug.keystore" ]; then
-            echo "Erreur : debug.keystore est vide." >&2
+
+          if [ ! -f "debug.keystore" ] || [ ! -s "debug.keystore" ]; then
+            echo "Erreur : le fichier debug.keystore attendu à la racine du projet est absent ou vide." >&2
             exit 1
           fi
+          echo "Keystore debug prêt : $(pwd)/debug.keystore"
 
       - name: Exécution des tests unitaires
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
